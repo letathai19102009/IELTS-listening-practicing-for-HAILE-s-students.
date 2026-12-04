@@ -18,7 +18,8 @@ type Part = {
 };
 
 function PracticeContent() {
-  const { id } = useParams<{ id: string }>();
+  const params = useParams<{ id?: string }>();
+  const id = params?.id;
   const exam = useSearchParams().get("mode") === "exam";
   const router = useRouter();
   const [parts, setParts] = useState<Part[]>([]);
@@ -28,9 +29,14 @@ function PracticeContent() {
   const [done, setDone] = useState(false);
   const [err, setErr] = useState("");
   const [left, setLeft] = useState(0);
-  const key = `ans:${id}`;
+  const key = id ? `ans:${id}` : "";
 
   useEffect(() => {
+    if (!id || id === "undefined") {
+      router.replace("/dashboard");
+      return;
+    }
+
     (async () => {
       const t = await supabase.from("listening_tests").select("duration").eq("id", id).single();
       const { data, error } = await supabase
@@ -50,11 +56,16 @@ function PracticeContent() {
         setAns(JSON.parse(localStorage.getItem(key) || "{}"));
       } catch {}
     })();
-  }, [id, key]);
+  }, [id, key, router]);
 
   useEffect(() => {
+    if (!key) return;
     localStorage.setItem(key, JSON.stringify(ans));
   }, [ans, key]); // tự động lưu, giữ khi refresh
+
+  if (!id || id === "undefined") {
+    return <p className="p-6">Redirecting to dashboard…</p>;
+  }
 
   const all = parts.flatMap((p) => p.questions);
   const q = all[cur];
